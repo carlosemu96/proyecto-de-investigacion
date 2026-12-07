@@ -13,7 +13,19 @@ export interface Alert {
   createdAt: string;
   /** ISO DateTime when alert was resolved (empty if still open) */
   resolvedAt: string;
+  /** Origen: MANUAL | UPCOMING_MAINTENANCE | OVERDUE_MAINTENANCE | HIGH_RISK | LOW_STOCK */
+  type?: string;
+  /** Repuesto asociado (alertas de stock mínimo) */
+  sparePartId?: string;
 }
+
+export const ALERT_TYPE_LABELS: Record<string, string> = {
+  MANUAL: 'Manual',
+  UPCOMING_MAINTENANCE: 'Mantenimiento próximo',
+  OVERDUE_MAINTENANCE: 'Mantenimiento vencido',
+  HIGH_RISK: 'Riesgo alto',
+  LOW_STOCK: 'Stock mínimo'
+};
 
 /** Mock alerts for UI development */
 export const MOCK_ALERTS: Alert[] = [

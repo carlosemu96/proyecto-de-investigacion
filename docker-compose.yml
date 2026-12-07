@@ -12,12 +12,33 @@ services:
       KEYCLOAK_ISSUER_URI: http://localhost:8081/realms/grupone
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/realms/grupone/protocol/openid-connect/certs
       APP_CORS_ALLOWED_ORIGINS: http://localhost:3000,http://localhost:4200,http://localhost:5173,http://localhost:8080
+      # Gestion de usuarios desde el panel (cuenta de servicio del cliente maintenance-backend)
+      KEYCLOAK_ADMIN_SERVER_URL: http://keycloak:8080
+      KEYCLOAK_REALM: grupone
+      KEYCLOAK_ADMIN_CLIENT_ID: maintenance-backend
+      KEYCLOAK_ADMIN_CLIENT_SECRET: ${KEYCLOAK_ADMIN_CLIENT_SECRET:-grupone-backend-secret}
+      # Asistente de IA (ChatGPT): defina OPENAI_API_KEY en un archivo .env junto a este docker-compose.yml
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o-mini}
+      # Avisos por correo a los clientes. Por defecto se envian a Mailpit (bandeja de prueba en
+      # http://localhost:8025). Para correo real defina SPRING_MAIL_* en el archivo .env.
+      SPRING_MAIL_HOST: ${SPRING_MAIL_HOST:-mailpit}
+      SPRING_MAIL_PORT: ${SPRING_MAIL_PORT:-1025}
+      SPRING_MAIL_USERNAME: ${SPRING_MAIL_USERNAME:-}
+      SPRING_MAIL_PASSWORD: ${SPRING_MAIL_PASSWORD:-}
+      SPRING_MAIL_SMTP_AUTH: ${SPRING_MAIL_SMTP_AUTH:-false}
+      SPRING_MAIL_STARTTLS: ${SPRING_MAIL_STARTTLS:-false}
+      APP_NOTIFICATIONS_FROM: ${APP_NOTIFICATIONS_FROM:-Grupo NE <no-reply@grupone.local>}
+      APP_COMPANY_PHONE: ${APP_COMPANY_PHONE:-+58 412-0000000}
+      TZ: America/Caracas
     ports:
       - "8080:8080"
     depends_on:
       mongodb:
         condition: service_started
       keycloak:
+        condition: service_started
+      mailpit:
         condition: service_started
 
   grupone-frontend:
@@ -42,6 +63,36 @@ services:
       - "27017:27017"
     volumes:
       - ./mongodb/data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  mailpit:
+    # Bandeja de correo de prueba: captura los avisos enviados a los clientes
+    image: axllent/mailpit:v1.20.0
+    container_name: grupone-mailpit
+    restart: unless-stopped
+    ports:
+      - "8025:8025"
+      - "1025:1025"
+
+  mongo-express:
+    image: mongo-express:1.0.2
+    container_name: grupone-mongo-express
+    restart: unless-stopped
+    environment:
+      ME_CONFIG_MONGODB_URL: mongodb://mongodb:27017/
+      ME_CONFIG_BASICAUTH: "true"
+      ME_CONFIG_BASICAUTH_USERNAME: admin
+      ME_CONFIG_BASICAUTH_PASSWORD: admin123
+    ports:
+      - "8082:8081"
+    depends_on:
+      mongodb:
+        condition: service_healthy
 
   keycloak-postgres:
     image: postgres:16

@@ -44,6 +44,21 @@ public class MaintenanceRecord {
 
     private Instant createdAt;
 
+    /** Componentes intervenidos (deben coincidir con los planes de mantenimiento). */
+    private List<String> components;
+
+    /** Mecanico responsable de la orden. */
+    private String mechanic;
+
+    /** Falla reportada (principalmente en mantenimientos correctivos). */
+    private String failureDescription;
+
+    /** Repuestos utilizados con su cantidad. */
+    private List<UsedPart> parts;
+
+    /** Indica si las existencias ya fueron descontadas del inventario. */
+    private Boolean inventoryApplied;
+
     public String getId() {
         return id;
     }
@@ -130,5 +145,45 @@ public class MaintenanceRecord {
 
     public void setCreatedAt(Instant createdAt) {
         this.createdAt = createdAt;
+    }
+
+    public List<String> getComponents() {
+        return components;
+    }
+
+    public void setComponents(List<String> components) {
+        this.components = components;
+    }
+
+    public String getMechanic() {
+        return mechanic;
+    }
+
+    public void setMechanic(String mechanic) {
+        this.mechanic = mechanic;
+    }
+
+    public String getFailureDescription() {
+        return failureDescription;
+    }
+
+    public void setFailureDescription(String failureDescription) {
+        this.failureDescription = failureDescription;
+    }
+
+    public List<UsedPart> getParts() {
+        return parts;
+    }
+
+    public void setParts(List<UsedPart> parts) {
+        this.parts = parts;
+    }
+
+    public Boolean getInventoryApplied() {
+        return inventoryApplied;
+    }
+
+    public void setInventoryApplied(Boolean inventoryApplied) {
+        this.inventoryApplied = inventoryApplied;
     }
 }

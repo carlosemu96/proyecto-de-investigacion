@@ -1,6 +1,6 @@
 import { Component, Inject, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { AbstractControl, FormBuilder, FormControl, FormGroup, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
+import { AbstractControl, FormArray, FormBuilder, FormControl, FormGroup, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import { MatDialogModule, MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
@@ -10,10 +10,16 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatButtonModule } from '@angular/material/button';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { MatIconModule } from '@angular/material/icon';
+import { MatDatepickerModule } from '@angular/material/datepicker';
+import { fromIsoDate, startOfToday, toIsoDate } from '../../../shared/utils/date-utils';
 
 import { MaintenanceRecord } from '../../../core/models/maintenance-record.model';
 import { Vehicle } from '../../../core/models/vehicle.model';
 import { VehicleService } from '../../../core/services/vehicle.service';
+import { MaintenancePlanService } from '../../../core/services/maintenance-plan.service';
+import { SparePartService } from '../../../core/services/spare-part.service';
+import { SparePart } from '../../../core/models/spare-part.model';
 
 @Component({
   selector: 'app-maintenance-form',
@@ -27,7 +33,9 @@ import { VehicleService } from '../../../core/services/vehicle.service';
     MatInputModule,
     MatSelectModule,
     MatButtonModule,
-    MatProgressSpinnerModule
+    MatProgressSpinnerModule,
+    MatIconModule,
+    MatDatepickerModule
   ],
   template: `
     <div class="p-4">
@@ -68,14 +76,50 @@ import { VehicleService } from '../../../core/services/vehicle.service';
             <mat-label>Tipo</mat-label>
             <mat-select formControlName="type">
               <mat-option value="PREVENTIVE">Preventivo</mat-option>
+              <mat-option value="PREDICTIVE">Predictivo</mat-option>
               <mat-option value="CORRECTIVE">Correctivo</mat-option>
             </mat-select>
           </mat-form-field>
 
           <mat-form-field class="w-full">
-            <mat-label>Fecha Planificada</mat-label>
-            <input matInput type="date" formControlName="plannedDate" />
-            <mat-error *ngIf="form.get('plannedDate')?.hasError('required')">Obligatorio</mat-error>
+            <mat-label>Componentes intervenidos</mat-label>
+            <mat-select formControlName="components" multiple>
+              <mat-option *ngFor="let c of componentOptions" [value]="c">{{ c }}</mat-option>
+            </mat-select>
+            <mat-hint>Se usan para calcular el próximo mantenimiento de cada componente</mat-hint>
+          </mat-form-field>
+
+          <mat-form-field class="w-full" *ngIf="form.get('type')?.value === 'CORRECTIVE'">
+            <mat-label>Falla reportada</mat-label>
+            <textarea matInput formControlName="failureDescription" rows="2"></textarea>
+          </mat-form-field>
+
+          <div class="grid grid-cols-2 gap-4">
+            <mat-form-field class="w-full">
+              <mat-label>Fecha de ingreso / planificada</mat-label>
+              <input matInput [matDatepicker]="plannedPicker" formControlName="plannedDate" placeholder="dd/mm/aaaa" />
+              <mat-datepicker-toggle matIconSuffix [for]="plannedPicker"></mat-datepicker-toggle>
+              <mat-datepicker #plannedPicker></mat-datepicker>
+              <mat-error *ngIf="form.get('plannedDate')?.hasError('required')">Obligatorio</mat-error>
+              <mat-error *ngIf="form.get('plannedDate')?.hasError('matDatepickerParse')">Use el formato dd/mm/aaaa</mat-error>
+            </mat-form-field>
+
+            <mat-form-field class="w-full">
+              <mat-label>Fecha de cierre</mat-label>
+              <input matInput [matDatepicker]="completedPicker" formControlName="completedDate" placeholder="dd/mm/aaaa"
+                     [min]="form.get('plannedDate')?.value" [max]="today" />
+              <mat-datepicker-toggle matIconSuffix [for]="completedPicker"></mat-datepicker-toggle>
+              <mat-datepicker #completedPicker></mat-datepicker>
+              <mat-error *ngIf="form.get('completedDate')?.hasError('matDatepickerMin')">No puede ser anterior a la fecha de ingreso</mat-error>
+              <mat-error *ngIf="form.get('completedDate')?.hasError('matDatepickerMax')">No puede ser una fecha futura</mat-error>
+              <mat-error *ngIf="form.get('completedDate')?.hasError('matDatepickerParse')">Use el formato dd/mm/aaaa</mat-error>
+              <mat-hint>Se completa al cerrar la orden</mat-hint>
+            </mat-form-field>
+          </div>
+
+          <mat-form-field class="w-full">
+            <mat-label>Mecánico responsable</mat-label>
+            <input matInput formControlName="mechanic" />
           </mat-form-field>
 
           <mat-form-field class="w-full">
@@ -83,9 +127,39 @@ import { VehicleService } from '../../../core/services/vehicle.service';
             <input matInput type="number" formControlName="mileageAtService" />
           </mat-form-field>
 
+          <!-- Repuestos utilizados -->
+          <div class="border border-gray-200 rounded p-3">
+            <div class="flex justify-between items-center mb-2">
+              <span class="text-sm font-medium text-gray-700">Repuestos utilizados</span>
+              <button mat-stroked-button type="button" (click)="addPart()" [disabled]="inventoryLocked">
+                <mat-icon>add</mat-icon> Agregar
+              </button>
+            </div>
+            <p *ngIf="inventoryLocked" class="text-xs text-gray-500 mb-2">Los repuestos ya fueron descontados del inventario y no pueden modificarse.</p>
+            <div formArrayName="parts" class="space-y-2">
+              <div *ngFor="let row of partsArray.controls; let i = index" [formGroupName]="i" class="grid grid-cols-12 gap-2 items-center">
+                <mat-form-field class="col-span-7" subscriptSizing="dynamic">
+                  <mat-label>Repuesto</mat-label>
+                  <mat-select formControlName="sparePartId">
+                    <mat-option *ngFor="let sp of spareParts" [value]="sp.id">{{ sp.sku }} · {{ sp.name }}{{ sp.brand ? " · " + sp.brand : "" }} (stock {{ sp.stock }})</mat-option>
+                  </mat-select>
+                </mat-form-field>
+                <mat-form-field class="col-span-3" subscriptSizing="dynamic">
+                  <mat-label>Cant.</mat-label>
+                  <input matInput type="number" min="1" formControlName="quantity" />
+                </mat-form-field>
+                <button mat-icon-button type="button" class="col-span-2" (click)="removePart(i)" [disabled]="inventoryLocked">
+                  <mat-icon>delete</mat-icon>
+                </button>
+              </div>
+            </div>
+            <p *ngIf="partsCost > 0" class="text-xs text-gray-500 mt-2">Costo de repuestos: {{ partsCost | currency }}. Al marcar la orden como Completada se descuentan del inventario.</p>
+          </div>
+
           <mat-form-field class="w-full">
             <mat-label>Costo Total</mat-label>
             <input matInput type="number" formControlName="totalCost" />
+            <mat-hint>Si se deja en 0 se calcula con el costo de los repuestos</mat-hint>
           </mat-form-field>
 
           <mat-form-field class="w-full">
@@ -95,6 +169,7 @@ import { VehicleService } from '../../../core/services/vehicle.service';
               <mat-option value="IN_PROGRESS">En Progreso</mat-option>
               <mat-option value="COMPLETED">Completado</mat-option>
               <mat-option value="OVERDUE">Vencido</mat-option>
+              <mat-option value="CANCELLED">Cancelado</mat-option>
             </mat-select>
           </mat-form-field>
 
@@ -123,6 +198,10 @@ export class MaintenanceFormComponent implements OnInit, OnDestroy {
   loadingVehicles = false;
   vehicleLoadError = '';
 
+  componentOptions: string[] = [];
+  today = startOfToday();
+  spareParts: SparePart[] = [];
+
   private selectedVehicle: Vehicle | null = null;
   private destroy$ = new Subject<void>();
 
@@ -133,6 +212,8 @@ export class MaintenanceFormComponent implements OnInit, OnDestroy {
   constructor(
     private fb: FormBuilder,
     private vehicleService: VehicleService,
+    private planService: MaintenancePlanService,
+    private sparePartService: SparePartService,
     private dialogRef: MatDialogRef<MaintenanceFormComponent>,
     @Inject(MAT_DIALOG_DATA) public data: MaintenanceRecord | null
   ) {}
@@ -141,14 +222,34 @@ export class MaintenanceFormComponent implements OnInit, OnDestroy {
     this.form = this.fb.group({
       vehicleId:        [this.data?.vehicleId ?? '',         [Validators.required, (control: AbstractControl) => this.existingVehicleValidator(control)]],
       type:             [this.data?.type ?? 'PREVENTIVE'],
-      plannedDate:      [this.data?.plannedDate ?? '',       Validators.required],
-      completedDate:    [this.data?.completedDate ?? ''],
+      plannedDate:      [fromIsoDate(this.data?.plannedDate) ?? startOfToday(), Validators.required],
+      completedDate:    [fromIsoDate(this.data?.completedDate)],
       mileageAtService: [this.data?.mileageAtService ?? 0],
       totalCost:        [this.data?.totalCost ?? 0],
       sparePartIds:     [this.data?.sparePartIds ?? []],
       status:           [this.data?.status ?? 'PLANNED'],
-      notes:            [this.data?.notes ?? '']
+      notes:            [this.data?.notes ?? ''],
+      components:       [this.data?.components ?? []],
+      mechanic:         [this.data?.mechanic ?? ''],
+      failureDescription: [this.data?.failureDescription ?? ''],
+      parts:            this.fb.array([])
     });
+
+    const initialParts = this.data?.parts?.length
+      ? this.data.parts
+      : (this.data?.sparePartIds ?? []).map(id => ({ sparePartId: id, quantity: 1 }));
+    initialParts.forEach(p => this.addPart(p.sparePartId, p.quantity));
+
+    this.planService.getAll()
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(plans => {
+        const names = plans.filter(p => p.active).map(p => p.component);
+        const existing = this.data?.components ?? [];
+        this.componentOptions = Array.from(new Set([...names, ...existing]));
+      });
+    this.sparePartService.getAll()
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(parts => this.spareParts = parts);
 
     if (this.data?.vehicleId) {
       this.vehicleSearchControl.setValue(this.data.vehicleId, { emitEvent: false });
@@ -251,11 +352,49 @@ export class MaintenanceFormComponent implements OnInit, OnDestroy {
     return this.vehicles.some(vehicle => vehicle.id === vehicleId) ? null : { unknownVehicle: true };
   }
 
+  get partsArray(): FormArray {
+    return this.form.get('parts') as FormArray;
+  }
+
+  get inventoryLocked(): boolean {
+    return !!this.data?.inventoryApplied;
+  }
+
+  get partsCost(): number {
+    return (this.partsArray.value as { sparePartId: string; quantity: number }[]).reduce((sum, p) => {
+      const part = this.spareParts.find(sp => sp.id === p.sparePartId);
+      return sum + (part ? part.unitCost * (Number(p.quantity) || 0) : 0);
+    }, 0);
+  }
+
+  addPart(sparePartId = '', quantity = 1): void {
+    this.partsArray.push(this.fb.group({
+      sparePartId: [sparePartId, Validators.required],
+      quantity: [quantity, [Validators.required, Validators.min(1)]]
+    }));
+  }
+
+  removePart(index: number): void {
+    this.partsArray.removeAt(index);
+  }
+
   submit(): void {
     if (this.form.valid) {
+      const raw = this.form.getRawValue();
+      const parts = (raw.parts as { sparePartId: string; quantity: number }[])
+        .filter(p => p.sparePartId)
+        .map(p => ({ sparePartId: p.sparePartId, quantity: Number(p.quantity) }));
+      const payload = {
+        ...raw,
+        parts,
+        sparePartIds: parts.map(p => p.sparePartId),
+        plannedDate: toIsoDate(raw.plannedDate),
+        completedDate: raw.completedDate ? toIsoDate(raw.completedDate) : null,
+        failureDescription: raw.type === 'CORRECTIVE' ? raw.failureDescription : ''
+      };
       const value = this.isEdit
-        ? { ...this.form.value, id: this.data!.id, createdAt: this.data!.createdAt }
-        : this.form.value;
+        ? { ...payload, id: this.data!.id, createdAt: this.data!.createdAt }
+        : payload;
       this.dialogRef.close(value);
     }
   }

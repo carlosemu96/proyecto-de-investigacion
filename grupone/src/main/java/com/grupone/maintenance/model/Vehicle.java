@@ -7,6 +7,9 @@ import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
 
+import java.util.ArrayList;
+import java.util.List;
+
 @Document(collection = "vehicles")
 public class Vehicle {
 
@@ -31,6 +34,18 @@ public class Vehicle {
 
     @NotBlank
     private String status;
+
+    /** Tipo de combustible (opcional): GASOLINA, DIESEL, GAS, ELECTRICO. */
+    private String fuelType;
+
+    /** Nombre del propietario o unidad asignada (se completa con el cliente si hay ownerId). */
+    private String owner;
+
+    /** Cliente propietario (coleccion customers); se usa para notificarle el mantenimiento. */
+    private String ownerId;
+
+    /** Serie historica de lecturas del odometro (HU-04). */
+    private List<MileageReading> mileageReadings = new ArrayList<>();
 
     public String getId() {
         return id;
@@ -86,5 +101,40 @@ public class Vehicle {
 
     public void setStatus(String status) {
         this.status = status;
+    }
+
+    public String getFuelType() {
+        return fuelType;
+    }
+
+    public void setFuelType(String fuelType) {
+        this.fuelType = fuelType;
+    }
+
+    public String getOwnerId() {
+        return ownerId;
+    }
+
+    public void setOwnerId(String ownerId) {
+        this.ownerId = ownerId;
+    }
+
+    public String getOwner() {
+        return owner;
+    }
+
+    public void setOwner(String owner) {
+        this.owner = owner;
+    }
+
+    public List<MileageReading> getMileageReadings() {
+        if (mileageReadings == null) {
+            mileageReadings = new ArrayList<>();
+        }
+        return mileageReadings;
+    }
+
+    public void setMileageReadings(List<MileageReading> mileageReadings) {
+        this.mileageReadings = mileageReadings;
     }
 }

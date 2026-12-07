@@ -1,9 +1,13 @@
 package com.grupone.maintenance.controller;
 
+import com.grupone.maintenance.dto.MileageReadingRequest;
+import com.grupone.maintenance.model.MileageReading;
 import com.grupone.maintenance.model.Vehicle;
 import com.grupone.maintenance.service.VehicleService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -43,5 +47,18 @@ public class VehicleController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable String id) {
         vehicleService.delete(id);
+    }
+
+    @GetMapping("/{id}/mileage")
+    public List<MileageReading> getMileage(@PathVariable String id) {
+        return vehicleService.getMileageReadings(id);
+    }
+
+    @PostMapping("/{id}/mileage")
+    @ResponseStatus(HttpStatus.CREATED)
+    public Vehicle addMileage(@PathVariable String id,
+                              @Valid @RequestBody MileageReadingRequest request,
+                              @AuthenticationPrincipal Jwt jwt) {
+        return vehicleService.addMileageReading(id, request, CurrentUser.username(jwt));
     }
 }

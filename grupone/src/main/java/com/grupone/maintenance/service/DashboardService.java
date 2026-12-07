@@ -32,7 +32,9 @@ public class DashboardService {
         long inProgressMaintenances = maintenanceRecordRepository.findByStatus("IN_PROGRESS").size();
         long completedMaintenances = maintenanceRecordRepository.findByStatus("COMPLETED").size();
         long lowStockParts = sparePartRepository.findAll().stream()
-                .filter(part -> part.getStock() <= part.getMinStock())
+                // Null-safe: repuestos antiguos pueden no tener stock minimo registrado.
+                .filter(part -> (part.getStock() != null ? part.getStock() : 0)
+                        <= (part.getMinStock() != null ? part.getMinStock() : 0))
                 .count();
         long totalAlerts = alertRepository.count();
 

@@ -1,3 +1,6 @@
 keycloak/postgres/data/
 mongodb/data/
 backups/
+
+# Variables locales (claves de API)
+.env

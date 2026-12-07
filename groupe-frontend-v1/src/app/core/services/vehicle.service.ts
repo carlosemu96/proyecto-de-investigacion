@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, of } from 'rxjs';
 import { environment } from 'environments/environment';
-import { Vehicle, MOCK_VEHICLES } from '../models/vehicle.model';
+import { Vehicle, MileageReading, MOCK_VEHICLES } from '../models/vehicle.model';
 
 @Injectable({ providedIn: 'root' })
 export class VehicleService {
@@ -37,5 +37,26 @@ export class VehicleService {
   delete(id: string): Observable<void> {
     if (environment.useMockData) return of(void 0);
     return this.http.delete<void>(`${this.apiUrl}/${id}`);
+  }
+
+  /** Historial de lecturas del odómetro (HU-04) */
+  getMileage(id: string): Observable<MileageReading[]> {
+    if (environment.useMockData) {
+      const v = MOCK_VEHICLES.find(x => x.id === id) ?? MOCK_VEHICLES[0];
+      return of(v.mileageReadings ?? [{ date: new Date().toISOString().slice(0, 10), mileage: v.currentMileage }]);
+    }
+    return this.http.get<MileageReading[]>(`${this.apiUrl}/${id}/mileage`);
+  }
+
+  /** Registra una nueva lectura; el servidor valida que no sea menor que la anterior */
+  addMileage(id: string, reading: { date?: string; mileage: number }): Observable<Vehicle> {
+    if (environment.useMockData) {
+      const v = MOCK_VEHICLES.find(x => x.id === id) ?? MOCK_VEHICLES[0];
+      const date = reading.date || new Date().toISOString().slice(0, 10);
+      v.mileageReadings = [...(v.mileageReadings ?? []), { date, mileage: reading.mileage }];
+      v.currentMileage = Math.max(v.currentMileage, reading.mileage);
+      return of(v);
+    }
+    return this.http.post<Vehicle>(`${this.apiUrl}/${id}/mileage`, reading);
   }
 }

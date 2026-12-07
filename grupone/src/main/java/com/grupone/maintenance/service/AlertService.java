@@ -3,6 +3,7 @@ package com.grupone.maintenance.service;
 import com.grupone.maintenance.exception.ResourceNotFoundException;
 import com.grupone.maintenance.model.Alert;
 import com.grupone.maintenance.model.AlertStatus;
+import com.grupone.maintenance.model.AlertType;
 import com.grupone.maintenance.repository.AlertRepository;
 import com.grupone.maintenance.repository.VehicleRepository;
 import org.springframework.stereotype.Service;
@@ -22,7 +23,10 @@ public class AlertService {
     }
 
     public List<Alert> findAll() {
-        return alertRepository.findAll();
+        return alertRepository.findAll().stream()
+                .sorted(java.util.Comparator.comparing(Alert::getCreatedAt,
+                        java.util.Comparator.nullsLast(java.util.Comparator.reverseOrder())))
+                .toList();
     }
 
     public List<Alert> findOpen() {
@@ -35,8 +39,13 @@ public class AlertService {
     }
 
     public Alert create(Alert alert) {
-        vehicleRepository.findById(alert.getVehicleId())
-                .orElseThrow(() -> new IllegalArgumentException("Vehicle does not exist: " + alert.getVehicleId()));
+        if (alert.getVehicleId() != null && !alert.getVehicleId().isBlank()) {
+            vehicleRepository.findById(alert.getVehicleId())
+                    .orElseThrow(() -> new IllegalArgumentException("Vehicle does not exist: " + alert.getVehicleId()));
+        }
+        if (alert.getType() == null) {
+            alert.setType(AlertType.MANUAL);
+        }
         if (alert.getStatus() == null) {
             alert.setStatus(AlertStatus.OPEN);
         }

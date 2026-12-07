@@ -4,6 +4,8 @@ import com.grupone.maintenance.model.MaintenanceRecord;
 import com.grupone.maintenance.service.MaintenanceRecordService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -37,18 +39,19 @@ public class MaintenanceRecordController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public MaintenanceRecord create(@Valid @RequestBody MaintenanceRecord record) {
-        return maintenanceRecordService.create(record);
+    public MaintenanceRecord create(@Valid @RequestBody MaintenanceRecord record, @AuthenticationPrincipal Jwt jwt) {
+        return maintenanceRecordService.create(record, CurrentUser.username(jwt));
     }
 
     @PutMapping("/{id}")
-    public MaintenanceRecord update(@PathVariable String id, @Valid @RequestBody MaintenanceRecord record) {
-        return maintenanceRecordService.update(id, record);
+    public MaintenanceRecord update(@PathVariable String id, @Valid @RequestBody MaintenanceRecord record,
+                                    @AuthenticationPrincipal Jwt jwt) {
+        return maintenanceRecordService.update(id, record, CurrentUser.username(jwt));
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void delete(@PathVariable String id) {
-        maintenanceRecordService.delete(id);
+    public void delete(@PathVariable String id, @AuthenticationPrincipal Jwt jwt) {
+        maintenanceRecordService.delete(id, CurrentUser.username(jwt));
     }
 }

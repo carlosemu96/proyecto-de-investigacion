@@ -20,7 +20,7 @@ public class Alert {
     @NotBlank
     private String message;
 
-    @NotBlank
+    /** Opcional: las alertas de stock minimo no estan asociadas a un vehiculo. */
     @Indexed
     private String vehicleId;
 
@@ -35,6 +35,16 @@ public class Alert {
     private Instant createdAt;
 
     private Instant resolvedAt;
+
+    /** Origen de la alerta (ver AlertType). Las alertas manuales usan MANUAL. */
+    private AlertType type;
+
+    /** Repuesto asociado (alertas de stock minimo). */
+    private String sparePartId;
+
+    /** Clave para evitar alertas automaticas duplicadas mientras sigan abiertas. */
+    @Indexed
+    private String dedupKey;
 
     public String getId() {
         return id;
@@ -106,5 +116,29 @@ public class Alert {
 
     public void setResolvedAt(Instant resolvedAt) {
         this.resolvedAt = resolvedAt;
+    }
+
+    public AlertType getType() {
+        return type;
+    }
+
+    public void setType(AlertType type) {
+        this.type = type;
+    }
+
+    public String getSparePartId() {
+        return sparePartId;
+    }
+
+    public void setSparePartId(String sparePartId) {
+        this.sparePartId = sparePartId;
+    }
+
+    public String getDedupKey() {
+        return dedupKey;
+    }
+
+    public void setDedupKey(String dedupKey) {
+        this.dedupKey = dedupKey;
     }
 }

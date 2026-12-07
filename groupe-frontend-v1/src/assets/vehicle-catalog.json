@@ -1,0 +1,613 @@
+[
+ {
+  "brand": "Audi",
+  "models": [
+   "A3",
+   "A4",
+   "A6",
+   "Q3",
+   "Q5",
+   "Q7"
+  ]
+ },
+ {
+  "brand": "BMW",
+  "models": [
+   "Serie 1",
+   "Serie 3",
+   "Serie 5",
+   "X1",
+   "X3",
+   "X5"
+  ]
+ },
+ {
+  "brand": "BYD",
+  "models": [
+   "Dolphin",
+   "F0",
+   "F3",
+   "Han",
+   "Seal",
+   "Song Plus",
+   "Tang",
+   "Yuan Plus"
+  ]
+ },
+ {
+  "brand": "Changan",
+  "models": [
+   "Alsvin",
+   "CS15",
+   "CS35 Plus",
+   "CS55 Plus",
+   "Hunter",
+   "Uni-T"
+  ]
+ },
+ {
+  "brand": "Chery",
+  "models": [
+   "Arauca",
+   "Arrizo 5",
+   "Grand Tiggo",
+   "Orinoco",
+   "QQ",
+   "Tiggo 2",
+   "Tiggo 3",
+   "Tiggo 4",
+   "Tiggo 7",
+   "Tiggo 8",
+   "X1"
+  ]
+ },
+ {
+  "brand": "Chevrolet",
+  "models": [
+   "Aveo",
+   "Blazer",
+   "Captiva",
+   "Cavalier",
+   "Chevy C2",
+   "Cheyenne",
+   "Colorado",
+   "Corsa",
+   "Cruze",
+   "Equinox",
+   "Express",
+   "Grand Vitara",
+   "Kodiak",
+   "Luv",
+   "Luv D-Max",
+   "Malibu",
+   "Montana",
+   "NHR",
+   "NPR",
+   "Onix",
+   "Optra",
+   "Orlando",
+   "Silverado",
+   "Spark",
+   "Suburban",
+   "Tahoe",
+   "Tracker",
+   "Trail Blazer",
+   "Traverse"
+  ]
+ },
+ {
+  "brand": "Citroën",
+  "models": [
+   "Berlingo",
+   "C-Elysée",
+   "C3",
+   "C4"
+  ]
+ },
+ {
+  "brand": "Daewoo",
+  "models": [
+   "Cielo",
+   "Lanos",
+   "Matiz",
+   "Nubira",
+   "Tacuma"
+  ]
+ },
+ {
+  "brand": "Dodge",
+  "models": [
+   "Brisa",
+   "Caliber",
+   "Dakota",
+   "Durango",
+   "Journey",
+   "Neon"
+  ]
+ },
+ {
+  "brand": "Dongfeng",
+  "models": [
+   "Captain",
+   "DF6",
+   "Duolika",
+   "H30 Cross",
+   "Joyear",
+   "Rich",
+   "S30"
+  ]
+ },
+ {
+  "brand": "Encava",
+  "models": [
+   "ENT-3300",
+   "ENT-610",
+   "ENT-900"
+  ]
+ },
+ {
+  "brand": "Fiat",
+  "models": [
+   "Ducato",
+   "Fiorino",
+   "Mobi",
+   "Palio",
+   "Punto",
+   "Siena",
+   "Strada",
+   "Toro",
+   "Uno"
+  ]
+ },
+ {
+  "brand": "Ford",
+  "models": [
+   "Bronco",
+   "Cargo",
+   "EcoSport",
+   "Edge",
+   "Escape",
+   "Expedition",
+   "Explorer",
+   "F-150",
+   "F-250",
+   "F-350",
+   "F-450",
+   "Fiesta",
+   "Focus",
+   "Fusion",
+   "Ka",
+   "Mustang",
+   "Ranger",
+   "Super Duty",
+   "Territory",
+   "Transit",
+   "Triton"
+  ]
+ },
+ {
+  "brand": "Foton",
+  "models": [
+   "Aumark",
+   "Gratour",
+   "Tunland",
+   "View"
+  ]
+ },
+ {
+  "brand": "Freightliner",
+  "models": [
+   "Cascadia",
+   "Columbia",
+   "M2 106",
+   "M2 112"
+  ]
+ },
+ {
+  "brand": "Geely",
+  "models": [
+   "Coolray",
+   "Emgrand",
+   "GX3 Pro",
+   "Okavango",
+   "Tugella"
+  ]
+ },
+ {
+  "brand": "Great Wall",
+  "models": [
+   "Deer",
+   "H5",
+   "H6",
+   "Hover",
+   "Poer",
+   "Wingle 5",
+   "Wingle 7"
+  ]
+ },
+ {
+  "brand": "Haval",
+  "models": [
+   "H2",
+   "H6",
+   "Jolion"
+  ]
+ },
+ {
+  "brand": "Hino",
+  "models": [
+   "300",
+   "500",
+   "Dutro"
+  ]
+ },
+ {
+  "brand": "Honda",
+  "models": [
+   "Accord",
+   "City",
+   "Civic",
+   "CR-V",
+   "Fit",
+   "HR-V",
+   "Odyssey",
+   "Pilot"
+  ]
+ },
+ {
+  "brand": "Hyundai",
+  "models": [
+   "Accent",
+   "Creta",
+   "Elantra",
+   "Getz",
+   "Grand i10",
+   "H-1",
+   "H100",
+   "HD65",
+   "HD78",
+   "i10",
+   "Santa Fe",
+   "Sonata",
+   "Tucson",
+   "Veloster",
+   "Venue"
+  ]
+ },
+ {
+  "brand": "International",
+  "models": [
+   "4300",
+   "4400",
+   "7400",
+   "DuraStar",
+   "WorkStar"
+  ]
+ },
+ {
+  "brand": "Isuzu",
+  "models": [
+   "D-Max",
+   "ELF",
+   "FRR",
+   "FTR",
+   "NPR",
+   "NQR",
+   "Trooper"
+  ]
+ },
+ {
+  "brand": "Iveco",
+  "models": [
+   "Daily",
+   "EuroCargo",
+   "Stralis",
+   "Tector",
+   "Trakker"
+  ]
+ },
+ {
+  "brand": "JAC",
+  "models": [
+   "HFC 1040",
+   "J4",
+   "JS2",
+   "JS3",
+   "JS4",
+   "JS8",
+   "Sunray",
+   "T6",
+   "T8",
+   "X200"
+  ]
+ },
+ {
+  "brand": "Jeep",
+  "models": [
+   "Cherokee",
+   "Commander",
+   "Compass",
+   "Gladiator",
+   "Grand Cherokee",
+   "Liberty",
+   "Renegade",
+   "Wrangler"
+  ]
+ },
+ {
+  "brand": "Kenworth",
+  "models": [
+   "T300",
+   "T370",
+   "T680",
+   "T800",
+   "W900"
+  ]
+ },
+ {
+  "brand": "Kia",
+  "models": [
+   "Carnival",
+   "Cerato",
+   "K2700",
+   "K3000",
+   "Picanto",
+   "Rio",
+   "Seltos",
+   "Soluto",
+   "Sonet",
+   "Sorento",
+   "Sportage"
+  ]
+ },
+ {
+  "brand": "Lada",
+  "models": [
+   "Granta",
+   "Niva",
+   "Samara",
+   "Vesta"
+  ]
+ },
+ {
+  "brand": "Land Rover",
+  "models": [
+   "Defender",
+   "Discovery",
+   "Discovery Sport",
+   "Range Rover",
+   "Range Rover Evoque",
+   "Range Rover Sport"
+  ]
+ },
+ {
+  "brand": "Mack",
+  "models": [
+   "Anthem",
+   "Granite",
+   "Pinnacle",
+   "Vision"
+  ]
+ },
+ {
+  "brand": "Mazda",
+  "models": [
+   "2",
+   "3",
+   "6",
+   "Allegro",
+   "B2200",
+   "BT-50",
+   "CX-3",
+   "CX-30",
+   "CX-5",
+   "CX-9"
+  ]
+ },
+ {
+  "brand": "Mercedes-Benz",
+  "models": [
+   "Actros",
+   "Atego",
+   "Clase C",
+   "Clase E",
+   "GLA",
+   "GLC",
+   "Sprinter",
+   "Vito"
+  ]
+ },
+ {
+  "brand": "MG",
+  "models": [
+   "MG HS",
+   "MG RX5",
+   "MG ZS",
+   "MG3",
+   "MG5"
+  ]
+ },
+ {
+  "brand": "Mitsubishi",
+  "models": [
+   "ASX",
+   "Canter",
+   "Eclipse Cross",
+   "Fuso",
+   "Galant",
+   "L200",
+   "Lancer",
+   "Montero",
+   "Montero Sport",
+   "Outlander",
+   "Signo",
+   "Touring"
+  ]
+ },
+ {
+  "brand": "Nissan",
+  "models": [
+   "Frontier",
+   "Kicks",
+   "March",
+   "Murano",
+   "Navara",
+   "NP300",
+   "Pathfinder",
+   "Patrol",
+   "Qashqai",
+   "Sentra",
+   "Tiida",
+   "Urvan",
+   "Versa",
+   "X-Trail"
+  ]
+ },
+ {
+  "brand": "Peugeot",
+  "models": [
+   "2008",
+   "206",
+   "207",
+   "208",
+   "3008",
+   "301",
+   "307",
+   "308",
+   "405",
+   "5008",
+   "Expert",
+   "Partner"
+  ]
+ },
+ {
+  "brand": "RAM",
+  "models": [
+   "1500",
+   "2500",
+   "3500",
+   "700",
+   "ProMaster"
+  ]
+ },
+ {
+  "brand": "Renault",
+  "models": [
+   "Clio",
+   "Duster",
+   "Kangoo",
+   "Koleos",
+   "Kwid",
+   "Logan",
+   "Megane",
+   "Oroch",
+   "Sandero",
+   "Stepway",
+   "Symbol",
+   "Twingo"
+  ]
+ },
+ {
+  "brand": "Subaru",
+  "models": [
+   "Forester",
+   "Impreza",
+   "Outback",
+   "XV"
+  ]
+ },
+ {
+  "brand": "Suzuki",
+  "models": [
+   "Alto",
+   "Baleno",
+   "Celerio",
+   "Grand Vitara",
+   "Jimny",
+   "S-Presso",
+   "Swift",
+   "Vitara"
+  ]
+ },
+ {
+  "brand": "Toyota",
+  "models": [
+   "4Runner",
+   "Agya",
+   "Avanza",
+   "Camry",
+   "Coaster",
+   "Corolla",
+   "Corolla Cross",
+   "Dyna",
+   "Etios",
+   "FJ Cruiser",
+   "Fortuner",
+   "Hiace",
+   "Hilux",
+   "Land Cruiser",
+   "Land Cruiser 70 (Machito)",
+   "Land Cruiser Prado",
+   "Meru",
+   "Prius",
+   "RAV4",
+   "Rush",
+   "Sequoia",
+   "Sienna",
+   "Starlet",
+   "Supra",
+   "Tacoma",
+   "Terios",
+   "Tundra",
+   "Yaris",
+   "Yaris Cross"
+  ]
+ },
+ {
+  "brand": "Volkswagen",
+  "models": [
+   "Amarok",
+   "Bora",
+   "Crossfox",
+   "Fox",
+   "Gol",
+   "Golf",
+   "Jetta",
+   "Passat",
+   "Polo",
+   "Saveiro",
+   "T-Cross",
+   "Taos",
+   "Tiguan",
+   "Touareg",
+   "Virtus"
+  ]
+ },
+ {
+  "brand": "Volvo",
+  "models": [
+   "FH",
+   "FM",
+   "VNL",
+   "XC40",
+   "XC60",
+   "XC90"
+  ]
+ },
+ {
+  "brand": "Yutong",
+  "models": [
+   "ZK6107",
+   "ZK6118",
+   "ZK6129"
+  ]
+ },
+ {
+  "brand": "Zotye",
+  "models": [
+   "Nomada",
+   "T600",
+   "Z100"
+  ]
+ }
+]

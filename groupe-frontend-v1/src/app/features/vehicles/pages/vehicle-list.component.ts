@@ -231,6 +231,7 @@ export class VehicleListComponent implements OnInit, OnDestroy {
 
   onAdd(): void {
     const ref = this.dialog.open(VehicleFormComponent, { width: '480px', data: null });
+    ref.componentInstance.existingPlates = this.vehicles.map(v => v.plate.trim().toLowerCase());
     ref.afterClosed().subscribe((vehicle: Omit<Vehicle, 'id'> | null) => {
       if (vehicle) {
         this.vehicleService.create(vehicle)
@@ -245,6 +246,7 @@ export class VehicleListComponent implements OnInit, OnDestroy {
 
   onEdit(vehicle: Vehicle): void {
     const ref = this.dialog.open(VehicleFormComponent, { width: '480px', data: vehicle });
+    ref.componentInstance.existingPlates = this.vehicles.map(v => v.plate.trim().toLowerCase());
     ref.afterClosed().subscribe((updated: Vehicle | null) => {
       if (updated) {
         this.vehicleService.update(vehicle.id, updated)

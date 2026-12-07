@@ -19,6 +19,10 @@
       {
         "name": "admin",
         "description": "Can administer maintenance data, including deletes."
+      },
+      {
+        "name": "mechanic",
+        "description": "Mecánico: registra órdenes de mantenimiento, kilometraje y atiende alertas."
       }
     ]
   },
@@ -51,11 +55,13 @@
       "name": "Maintenance Backend",
       "enabled": true,
       "protocol": "openid-connect",
-      "bearerOnly": true,
+      "bearerOnly": false,
       "publicClient": false,
       "standardFlowEnabled": false,
       "directAccessGrantsEnabled": false,
-      "serviceAccountsEnabled": false
+      "serviceAccountsEnabled": true,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "grupone-backend-secret"
     }
   ],
   "users": [
@@ -112,6 +118,37 @@
       "realmRoles": [
         "admin"
       ]
+    },
+    {
+      "username": "mecanico",
+      "email": "mecanico@grupone.local",
+      "firstName": "Demo",
+      "lastName": "Mecánico",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "mecanico123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "mechanic"
+      ]
+    },
+    {
+      "username": "service-account-maintenance-backend",
+      "enabled": true,
+      "serviceAccountClientId": "maintenance-backend",
+      "clientRoles": {
+        "realm-management": [
+          "manage-users",
+          "view-users",
+          "query-users",
+          "view-realm"
+        ]
+      }
     }
   ]
 }

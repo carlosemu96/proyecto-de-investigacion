@@ -11,6 +11,8 @@ import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatDividerModule } from '@angular/material/divider';
 import { MatTabsModule } from '@angular/material/tabs';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { PermissionService } from '../../../core/services/permission.service';
+import { DemoDataPanelComponent } from './demo-data-panel.component';
 
 @Component({
   selector: 'app-settings',
@@ -27,7 +29,8 @@ import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angula
     MatSlideToggleModule,
     MatDividerModule,
     MatTabsModule,
-    ReactiveFormsModule
+    ReactiveFormsModule,
+    DemoDataPanelComponent
   ],
   template: `
     <div class="space-y-6">
@@ -44,6 +47,13 @@ import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angula
       </div>
 
       <mat-tab-group>
+        <!-- Datos de prueba (solo administrador) -->
+        <mat-tab label="Datos de prueba" *ngIf="isAdmin">
+          <div class="p-6">
+            <app-demo-data-panel />
+          </div>
+        </mat-tab>
+
         <!-- Profile Settings -->
         <mat-tab label="Profile">
           <div class="p-6">
@@ -321,7 +331,10 @@ export class SettingsComponent {
   profileForm: FormGroup;
   passwordForm: FormGroup;
 
-  constructor(private fb: FormBuilder) {
+  isAdmin = false;
+
+  constructor(private fb: FormBuilder, permissions: PermissionService) {
+    this.isAdmin = permissions.isAdmin();
     this.profileForm = this.fb.group({
       firstName: ['John', Validators.required],
       lastName: ['Doe', Validators.required],

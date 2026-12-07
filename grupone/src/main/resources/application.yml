@@ -4,6 +4,16 @@ spring:
   data:
     mongodb:
       uri: ${MONGODB_URI:mongodb://localhost:27017/grupo_ne_maintenance}
+  mail:
+    # Servidor SMTP para avisar a los clientes. Vacio = avisos "simulados" (se registran sin enviarse).
+    # En Docker apunta a Mailpit (http://localhost:8025 para ver los correos).
+    host: ${SPRING_MAIL_HOST:}
+    port: ${SPRING_MAIL_PORT:25}
+    username: ${SPRING_MAIL_USERNAME:}
+    password: ${SPRING_MAIL_PASSWORD:}
+    properties:
+      mail.smtp.auth: ${SPRING_MAIL_SMTP_AUTH:false}
+      mail.smtp.starttls.enable: ${SPRING_MAIL_STARTTLS:false}
   security:
     oauth2:
       resourceserver:
@@ -16,6 +26,30 @@ server:
 app:
   cors:
     allowed-origins: ${APP_CORS_ALLOWED_ORIGINS:http://localhost:3000,http://localhost:4200,http://localhost:5173,http://localhost:8080}
+  prediction:
+    # Recalculo diario de predicciones y alertas (segundo minuto hora dia mes dia-semana)
+    cron: ${APP_PREDICTION_CRON:0 0 6 * * *}
+  keycloak:
+    admin:
+      # URL de Keycloak accesible desde la API (en Docker: http://keycloak:8080)
+      server-url: ${KEYCLOAK_ADMIN_SERVER_URL:http://localhost:8081}
+      realm: ${KEYCLOAK_REALM:grupone}
+      client-id: ${KEYCLOAK_ADMIN_CLIENT_ID:maintenance-backend}
+      client-secret: ${KEYCLOAK_ADMIN_CLIENT_SECRET:}
+  notifications:
+    # Avisos de mantenimiento proximo/vencido a los clientes propietarios
+    enabled: ${APP_NOTIFICATIONS_ENABLED:true}
+    from: ${APP_NOTIFICATIONS_FROM:Grupo NE <no-reply@grupone.local>}
+    company-name: ${APP_COMPANY_NAME:Grupo NE}
+    company-phone: ${APP_COMPANY_PHONE:+58 412-0000000}
+    # Un mantenimiento vencido se vuelve a recordar cada N dias
+    reminder-days: ${APP_NOTIFICATIONS_REMINDER_DAYS:7}
+  ai:
+    openai:
+      api-key: ${OPENAI_API_KEY:}
+      model: ${OPENAI_MODEL:gpt-4o-mini}
+      base-url: ${OPENAI_BASE_URL:https://api.openai.com/v1}
+      timeout-seconds: ${OPENAI_TIMEOUT_SECONDS:60}
 
 management:
   endpoints:

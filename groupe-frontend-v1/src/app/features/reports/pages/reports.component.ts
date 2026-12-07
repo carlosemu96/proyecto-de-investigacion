@@ -12,12 +12,19 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatTableModule } from '@angular/material/table';
 import { MatDividerModule } from '@angular/material/divider';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
+import { MatAutocompleteModule } from '@angular/material/autocomplete';
+import { MatTooltipModule } from '@angular/material/tooltip';
 
 import { MaintenanceService } from '../../../core/services/maintenance.service';
 import { VehicleService } from '../../../core/services/vehicle.service';
-import { MaintenanceRecord } from '../../../core/models/maintenance-record.model';
+import { MaintenanceRecord, MAINTENANCE_TYPE_LABELS } from '../../../core/models/maintenance-record.model';
+import { ReportFormat, ReportKind, ReportService } from '../../../core/services/report.service';
+import { apiErrorMessage } from '../../../shared/utils/api-error';
 import { Vehicle } from '../../../core/models/vehicle.model';
 import { LoadingSpinnerComponent } from '../../../shared/components/loading-spinner.component';
+import { DateRangeFilterComponent } from '../../../shared/components/date-range-filter.component';
+import { SparePartService } from '../../../core/services/spare-part.service';
+import { PART_CATEGORIES, PartCategoryOption, SparePart, brandKey, categoryLabel } from '../../../core/models/spare-part.model';
 
 @Component({
   selector: 'app-reports',
@@ -34,7 +41,10 @@ import { LoadingSpinnerComponent } from '../../../shared/components/loading-spin
     MatTableModule,
     MatDividerModule,
     MatSnackBarModule,
-    LoadingSpinnerComponent
+    MatAutocompleteModule,
+    MatTooltipModule,
+    LoadingSpinnerComponent,
+    DateRangeFilterComponent
   ],
   template: `
     <div class="space-y-6">
@@ -51,15 +61,9 @@ import { LoadingSpinnerComponent } from '../../../shared/components/loading-spin
         <mat-card-content class="mt-4">
           <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
 
-            <mat-form-field class="w-full">
-              <mat-label>Fecha Desde</mat-label>
-              <input matInput type="date" [(ngModel)]="filterFrom" />
-            </mat-form-field>
-
-            <mat-form-field class="w-full">
-              <mat-label>Fecha Hasta</mat-label>
-              <input matInput type="date" [(ngModel)]="filterTo" />
-            </mat-form-field>
+            <app-date-range-filter class="md:col-span-2" label="Periodo"
+                                   [from]="filterFrom" [to]="filterTo"
+                                   (rangeChange)="filterFrom = $event.from; filterTo = $event.to" />
 
             <mat-form-field class="w-full">
               <mat-label>Vehículo</mat-label>
@@ -76,8 +80,34 @@ import { LoadingSpinnerComponent } from '../../../shared/components/loading-spin
               <mat-select [(ngModel)]="filterType">
                 <mat-option value="">Todos los tipos</mat-option>
                 <mat-option value="PREVENTIVE">Preventivo</mat-option>
+                <mat-option value="PREDICTIVE">Predictivo</mat-option>
                 <mat-option value="CORRECTIVE">Correctivo</mat-option>
               </mat-select>
+            </mat-form-field>
+
+            <mat-form-field class="w-full md:col-span-2">
+              <mat-label>Repuesto (producto)</mat-label>
+              <input matInput [(ngModel)]="partSearch" (ngModelChange)="onPartSearch()" [matAutocomplete]="partAuto"
+                     placeholder="Buscar por SKU, nombre o marca" autocomplete="off" />
+              <button *ngIf="selectedPart" matSuffix mat-icon-button type="button" matTooltip="Quitar repuesto" (click)="clearPart()">
+                <mat-icon>close</mat-icon>
+              </button>
+              <mat-autocomplete #partAuto="matAutocomplete" [displayWith]="partDisplay" (optionSelected)="selectPart($event.option.value)">
+                <mat-option *ngFor="let p of partOptions" [value]="p">
+                  <span class="font-mono text-xs">{{ p.sku }}</span> · {{ p.name }}
+                  <span class="text-xs text-gray-500">({{ p.brand || 'sin marca' }} · {{ label(p.category) }})</span>
+                </mat-option>
+              </mat-autocomplete>
+              <mat-hint>Filtra las órdenes que usaron este repuesto y habilita el reporte por producto</mat-hint>
+            </mat-form-field>
+
+            <mat-form-field class="w-full">
+              <mat-label>Categoría de repuesto</mat-label>
+              <mat-select [(ngModel)]="filterCategory">
+                <mat-option value="">Todas las categorías</mat-option>
+                <mat-option *ngFor="let c of categories" [value]="c.code">{{ c.label }}</mat-option>
+              </mat-select>
+              <mat-hint>Aplica al reporte de consumo de repuestos</mat-hint>
             </mat-form-field>
 
           </div>
@@ -89,6 +119,66 @@ import { LoadingSpinnerComponent } from '../../../shared/components/loading-spin
             <button mat-stroked-button (click)="clearFilters()">
               <mat-icon>refresh</mat-icon> Limpiar
             </button>
+          </div>
+        </mat-card-content>
+      </mat-card>
+
+      <mat-card *ngIf="selectedPart">
+        <mat-card-header>
+          <mat-icon mat-card-avatar class="text-green-600">inventory_2</mat-icon>
+          <mat-card-title>Reporte por Repuesto: {{ selectedPart.name }}</mat-card-title>
+          <mat-card-subtitle>{{ selectedPart.sku }} · {{ selectedPart.brand || 'Sin marca' }} · {{ label(selectedPart.category) }}</mat-card-subtitle>
+        </mat-card-header>
+        <mat-card-content class="mt-4">
+          <div class="grid grid-cols-2 md:grid-cols-5 gap-4">
+            <div><p class="text-xs text-gray-500">Unidades usadas</p><p class="text-xl font-bold">{{ partUnits }}</p></div>
+            <div><p class="text-xs text-gray-500">Órdenes</p><p class="text-xl font-bold">{{ partOrders }}</p></div>
+            <div><p class="text-xs text-gray-500">Costo estimado</p><p class="text-xl font-bold">{{ partUnits * selectedPart.unitCost | currency }}</p></div>
+            <div><p class="text-xs text-gray-500">Existencia actual</p>
+              <p class="text-xl font-bold" [ngClass]="selectedPart.stock <= selectedPart.minStock ? 'text-red-600' : ''">{{ selectedPart.stock }}</p></div>
+            <div><p class="text-xs text-gray-500">Stock mínimo</p><p class="text-xl font-bold">{{ selectedPart.minStock }}</p></div>
+          </div>
+          <p class="text-xs text-gray-500 mt-2">Calculado con los filtros de periodo y vehículo. Pulse "Generar Reporte" para ver las órdenes.</p>
+        </mat-card-content>
+        <mat-card-actions class="flex gap-2 p-4">
+          <button mat-raised-button color="primary" (click)="download('parts', 'pdf')" [disabled]="downloading">
+            <mat-icon>picture_as_pdf</mat-icon> PDF del repuesto
+          </button>
+          <button mat-stroked-button (click)="download('parts', 'xlsx')" [disabled]="downloading">
+            <mat-icon>grid_on</mat-icon> Excel del repuesto
+          </button>
+          <button mat-stroked-button (click)="download('kardex', 'pdf')" [disabled]="downloading">
+            <mat-icon>receipt_long</mat-icon> Kardex PDF
+          </button>
+          <button mat-stroked-button (click)="download('kardex', 'xlsx')" [disabled]="downloading">
+            <mat-icon>receipt_long</mat-icon> Kardex Excel
+          </button>
+        </mat-card-actions>
+      </mat-card>
+
+      <mat-card>
+        <mat-card-header>
+          <mat-icon mat-card-avatar class="text-blue-500">download</mat-icon>
+          <mat-card-title>Descargar Reportes</mat-card-title>
+          <mat-card-subtitle>PDF u hoja de cálculo (Excel) generados por el servidor con los filtros seleccionados</mat-card-subtitle>
+        </mat-card-header>
+        <mat-card-content class="mt-4">
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div *ngFor="let k of reportKinds" class="border border-gray-200 rounded-lg p-4 flex flex-col gap-3">
+              <div class="flex items-center gap-2">
+                <mat-icon [ngClass]="k.color">{{ k.icon }}</mat-icon>
+                <span class="font-medium">{{ k.label }}</span>
+              </div>
+              <p class="text-xs text-gray-500 flex-1">{{ k.description }}</p>
+              <div class="flex gap-2">
+                <button mat-stroked-button (click)="download(k.kind, 'pdf')" [disabled]="downloading">
+                  <mat-icon>picture_as_pdf</mat-icon> PDF
+                </button>
+                <button mat-stroked-button (click)="download(k.kind, 'xlsx')" [disabled]="downloading">
+                  <mat-icon>grid_on</mat-icon> Excel
+                </button>
+              </div>
+            </div>
           </div>
         </mat-card-content>
       </mat-card>
@@ -120,12 +210,12 @@ import { LoadingSpinnerComponent } from '../../../shared/components/loading-spin
 
             <ng-container matColumnDef="type">
               <th mat-header-cell *matHeaderCellDef>Tipo</th>
-              <td mat-cell *matCellDef="let r">{{ r.type === 'PREVENTIVE' ? 'Preventivo' : 'Correctivo' }}</td>
+              <td mat-cell *matCellDef="let r">{{ typeLabels[r.type] || r.type }}</td>
             </ng-container>
 
             <ng-container matColumnDef="plannedDate">
               <th mat-header-cell *matHeaderCellDef>Fecha</th>
-              <td mat-cell *matCellDef="let r">{{ r.plannedDate }}</td>
+              <td mat-cell *matCellDef="let r">{{ r.plannedDate | date:'dd/MM/yyyy' }}</td>
             </ng-container>
 
             <ng-container matColumnDef="status">
@@ -138,13 +228,18 @@ import { LoadingSpinnerComponent } from '../../../shared/components/loading-spin
               <td mat-cell *matCellDef="let r">{{ r.totalCost | currency }}</td>
             </ng-container>
 
+            <ng-container matColumnDef="partQty">
+              <th mat-header-cell *matHeaderCellDef>Cant. repuesto</th>
+              <td mat-cell *matCellDef="let r">{{ quantityOf(r) }}</td>
+            </ng-container>
+
             <ng-container matColumnDef="notes">
               <th mat-header-cell *matHeaderCellDef>Notas</th>
               <td mat-cell *matCellDef="let r" class="text-xs text-gray-500">{{ r.notes }}</td>
             </ng-container>
 
-            <tr mat-header-row *matHeaderRowDef="reportColumns"></tr>
-            <tr mat-row *matRowDef="let row; columns: reportColumns;"></tr>
+            <tr mat-header-row *matHeaderRowDef="visibleColumns"></tr>
+            <tr mat-row *matRowDef="let row; columns: visibleColumns;"></tr>
           </table>
         </mat-card-content>
 
@@ -160,8 +255,11 @@ import { LoadingSpinnerComponent } from '../../../shared/components/loading-spin
           <button mat-stroked-button (click)="exportCSV()">
             <mat-icon>table_view</mat-icon> Exportar CSV
           </button>
-          <button mat-stroked-button (click)="exportPDF()">
+          <button mat-stroked-button (click)="exportPDF()" [disabled]="downloading">
             <mat-icon>picture_as_pdf</mat-icon> Exportar PDF
+          </button>
+          <button mat-stroked-button (click)="download('maintenance', 'xlsx')" [disabled]="downloading">
+            <mat-icon>grid_on</mat-icon> Exportar Excel
           </button>
         </mat-card-actions>
       </mat-card>
@@ -179,16 +277,42 @@ export class ReportsComponent implements OnInit, OnDestroy {
   filterTo = '';
   filterVehicle = '';
   filterType = '';
+  filterCategory = '';
+
+  spareParts: SparePart[] = [];
+  partOptions: SparePart[] = [];
+  partSearch: string | SparePart = '';
+  selectedPart: SparePart | null = null;
+  categories: PartCategoryOption[] = PART_CATEGORIES;
 
   vehiclesById = new Map<string, Vehicle>();
 
   reportColumns = ['plate', 'vehicle', 'type', 'plannedDate', 'status', 'totalCost', 'notes'];
+  typeLabels = MAINTENANCE_TYPE_LABELS;
+  downloading = false;
+
+  reportKinds: { kind: ReportKind; label: string; description: string; icon: string; color: string }[] = [
+    { kind: 'maintenance', label: 'Mantenimientos', icon: 'build', color: 'text-orange-500',
+      description: 'Órdenes del periodo con vehículo, tipo, estado, componentes, mecánico, kilometraje y costo.' },
+    { kind: 'kpis', label: 'Indicadores', icon: 'insights', color: 'text-purple-500',
+      description: 'Disponibilidad, MTBF, MTTR, % planificado, frecuencia de fallas e índice de riesgo por vehículo.' },
+    { kind: 'parts', label: 'Consumo de repuestos', icon: 'inventory_2', color: 'text-green-600',
+      description: 'Cantidades y costos de repuestos utilizados en las órdenes, con marca, stock actual y mínimo. Use la categoría para acotarlo.' },
+    { kind: 'model', label: 'Precisión del modelo', icon: 'model_training', color: 'text-blue-600',
+      description: 'Backtesting del modelo predictivo: MAE, RMSE, sesgo, % de aciertos, matriz de confusión y detalle por servicio.' },
+    { kind: 'inventory', label: 'Inventario EOQ y semáforo', icon: 'traffic', color: 'text-amber-600',
+      description: 'Lote económico (EOQ), stock de seguridad, punto de reorden, cobertura y pedido sugerido de cada repuesto. Use la categoría para acotarlo.' },
+    { kind: 'consumption', label: 'Consumo por vehículos recurrentes', icon: 'swap_vert', color: 'text-teal-600',
+      description: 'Vehículos con más órdenes y los repuestos que más entran y salen: rotación, clasificación ABC y semáforo.' }
+  ];
 
   private destroy$ = new Subject<void>();
 
   constructor(
     private maintenanceService: MaintenanceService,
     private vehicleService: VehicleService,
+    private reportService: ReportService,
+    private sparePartService: SparePartService,
     private snackBar: MatSnackBar
   ) {}
 
@@ -203,6 +327,84 @@ export class ReportsComponent implements OnInit, OnDestroy {
     this.maintenanceService.getAll()
       .pipe(takeUntil(this.destroy$))
       .subscribe(data => this.allRecords = data);
+
+    this.sparePartService.getAll()
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(parts => {
+        this.spareParts = [...parts].sort((a, b) => a.name.localeCompare(b.name));
+        this.partOptions = this.spareParts.slice(0, 50);
+      });
+
+    this.sparePartService.getCategoryCatalog()
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(catalog => this.categories = catalog);
+  }
+
+  // ── Repuesto (reporte por producto) ─────────────────────────────────────
+
+  get visibleColumns(): string[] {
+    return this.selectedPart
+      ? ['plate', 'vehicle', 'type', 'plannedDate', 'status', 'partQty', 'totalCost', 'notes']
+      : this.reportColumns;
+  }
+
+  partDisplay = (value: SparePart | string | null): string =>
+    !value ? '' : typeof value === 'string' ? value : `${value.sku} · ${value.name}`;
+
+  label(code: string): string {
+    return categoryLabel(code);
+  }
+
+  onPartSearch(): void {
+    if (typeof this.partSearch !== 'string') return;
+    if (this.selectedPart) this.selectedPart = null;
+    const term = this.partSearch.toLowerCase();
+    const key = brandKey(this.partSearch);
+    this.partOptions = this.spareParts.filter(p =>
+      !term ||
+      p.sku.toLowerCase().includes(term) ||
+      p.name.toLowerCase().includes(term) ||
+      (!!key && brandKey(p.brand).includes(key))
+    ).slice(0, 50);
+  }
+
+  selectPart(part: SparePart): void {
+    this.selectedPart = part;
+    this.partSearch = part;
+    if (this.reportData.length) this.generateReport();
+  }
+
+  clearPart(): void {
+    this.selectedPart = null;
+    this.partSearch = '';
+    this.partOptions = this.spareParts.slice(0, 50);
+    if (this.reportData.length) this.generateReport();
+  }
+
+  /** Cantidad del repuesto seleccionado en una orden (registros antiguos cuentan 1) */
+  quantityOf(record: MaintenanceRecord): number {
+    if (!this.selectedPart) return 0;
+    const id = this.selectedPart.id;
+    if (record.parts?.length) {
+      return record.parts.filter(p => p.sparePartId === id).reduce((sum, p) => sum + (p.quantity || 1), 0);
+    }
+    return (record.sparePartIds ?? []).filter(partId => partId === id).length;
+  }
+
+  private matchesPeriodAndVehicle(r: MaintenanceRecord): boolean {
+    const date = r.completedDate || r.plannedDate;
+    return (!this.filterFrom || date >= this.filterFrom) &&
+      (!this.filterTo || date <= this.filterTo) &&
+      (!this.filterVehicle || r.vehicleId === this.filterVehicle) &&
+      r.status !== 'CANCELLED';
+  }
+
+  get partUnits(): number {
+    return this.allRecords.filter(r => this.matchesPeriodAndVehicle(r)).reduce((sum, r) => sum + this.quantityOf(r), 0);
+  }
+
+  get partOrders(): number {
+    return this.allRecords.filter(r => this.matchesPeriodAndVehicle(r) && this.quantityOf(r) > 0).length;
   }
 
   ngOnDestroy(): void {
@@ -218,7 +420,8 @@ export class ReportsComponent implements OnInit, OnDestroy {
         (!this.filterTo   || r.plannedDate <= this.filterTo);
       const matchVehicle = !this.filterVehicle || r.vehicleId === this.filterVehicle;
       const matchType    = !this.filterType    || r.type === this.filterType;
-      return inDateRange && matchVehicle && matchType;
+      const matchPart    = !this.selectedPart  || this.quantityOf(r) > 0;
+      return inDateRange && matchVehicle && matchType && matchPart;
     });
     this.loading = false;
   }
@@ -228,6 +431,8 @@ export class ReportsComponent implements OnInit, OnDestroy {
     this.filterTo = '';
     this.filterVehicle = '';
     this.filterType = '';
+    this.filterCategory = '';
+    this.clearPart();
     this.reportData = [];
   }
 
@@ -240,7 +445,8 @@ export class ReportsComponent implements OnInit, OnDestroy {
       PLANNED: 'Planificado',
       IN_PROGRESS: 'En Progreso',
       COMPLETED: 'Completado',
-      OVERDUE: 'Vencido'
+      OVERDUE: 'Vencido',
+      CANCELLED: 'Cancelado'
     };
     return map[status] ?? status;
   }
@@ -282,7 +488,33 @@ export class ReportsComponent implements OnInit, OnDestroy {
   }
 
   exportPDF(): void {
-    this.snackBar.open('Exportación PDF próximamente — integre jsPDF para producción.', 'Cerrar', { duration: 4000 });
+    this.download('maintenance', 'pdf');
+  }
+
+  /** Descarga un reporte generado por el servidor aplicando los filtros actuales */
+  download(kind: ReportKind, format: ReportFormat): void {
+    if (kind === 'kardex' && !this.selectedPart) {
+      this.snackBar.open('Seleccione un repuesto para generar su kardex', 'Cerrar', { duration: 3000 });
+      return;
+    }
+    this.downloading = true;
+    this.reportService.download(kind, format, {
+      from: this.filterFrom || undefined,
+      to: this.filterTo || undefined,
+      vehicleId: ['kpis', 'kardex', 'inventory', 'consumption'].includes(kind) ? undefined : (this.filterVehicle || undefined),
+      maintenanceType: kind === 'maintenance' ? (this.filterType || undefined) : undefined,
+      sparePartId: ['kpis', 'model', 'inventory', 'consumption'].includes(kind) ? undefined : (this.selectedPart?.id || undefined),
+      category: (kind === 'parts' && !this.selectedPart) || kind === 'inventory' ? (this.filterCategory || undefined) : undefined
+    }).subscribe({
+      next: () => {
+        this.downloading = false;
+        this.snackBar.open('Reporte descargado', 'Cerrar', { duration: 2000 });
+      },
+      error: err => {
+        this.downloading = false;
+        this.snackBar.open(apiErrorMessage(err, 'No se pudo generar el reporte'), 'Cerrar', { duration: 4000 });
+      }
+    });
   }
 
   private csvValue(value: string | number | null | undefined): string {

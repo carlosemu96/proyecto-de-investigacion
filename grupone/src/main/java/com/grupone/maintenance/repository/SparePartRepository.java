@@ -12,4 +12,8 @@ public interface SparePartRepository extends MongoRepository<SparePart, String> 
     List<SparePart> findByCategoryIn(List<String> categories);
 
     List<SparePart> findByStockLessThanEqual(Integer stock);
+
+    List<SparePart> findByBrand(String brand);
+
+    long countByBrand(String brand);
 }

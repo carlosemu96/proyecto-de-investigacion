@@ -48,13 +48,44 @@ export const MAIN_ROUTES: Routes = [
           import('../../features/reports/reports.routes').then(m => m.REPORTS_ROUTES)
       },
 
-      ...(environment.useMockData ? [
-        {
-          path: 'users',
-          loadComponent: () =>
-            import('../../features/user/pages/user-list.component').then(m => m.UserListComponent)
-        }
-      ] : []),
+      {
+        path: 'customers',
+        loadComponent: () =>
+          import('../../features/customers/pages/customer-list.component').then(m => m.CustomerListComponent)
+      },
+      {
+        path: 'notifications',
+        loadComponent: () =>
+          import('../../features/notifications/pages/notification-list.component').then(m => m.NotificationListComponent)
+      },
+      {
+        path: 'inventory',
+        loadComponent: () =>
+          import('../../features/inventory/pages/inventory-planning.component').then(m => m.InventoryPlanningComponent)
+      },
+      {
+        path: 'model-evaluation',
+        loadComponent: () =>
+          import('../../features/model-evaluation/pages/model-evaluation.component').then(m => m.ModelEvaluationComponent)
+      },
+      {
+        path: 'assistant',
+        loadComponent: () =>
+          import('../../features/assistant/pages/assistant.component').then(m => m.AssistantComponent)
+      },
+      {
+        path: 'maintenance-plans',
+        loadComponent: () =>
+          import('../../features/maintenance-plans/pages/maintenance-plans.component').then(m => m.MaintenancePlansComponent)
+      },
+
+      // Gestión de usuarios: en modo real se administra Keycloak a través del backend (HU-02)
+      {
+        path: 'users',
+        loadComponent: () => environment.useMockData
+          ? import('../../features/user/pages/user-list.component').then(m => m.UserListComponent)
+          : import('../../features/users-admin/pages/users-admin.component').then(m => m.UsersAdminComponent)
+      },
       {
         path: 'forms',
         loadComponent: () =>

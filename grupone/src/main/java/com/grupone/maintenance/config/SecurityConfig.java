@@ -42,8 +42,33 @@ public class SecurityConfig {
                                 "/swagger-ui/**",
                                 "/v3/api-docs/**")
                         .permitAll()
+                        // Administracion de usuarios y parametros del modelo: solo administrador
+                        .requestMatchers("/api/v1/users/**")
+                        .hasRole("admin")
+                        .requestMatchers(HttpMethod.POST, "/api/v1/demo-data/**", "/api/v1/demo-data")
+                        .hasRole("admin")
+                        .requestMatchers(HttpMethod.POST, "/api/v1/maintenance-plans/**")
+                        .hasRole("admin")
+                        .requestMatchers(HttpMethod.PUT, "/api/v1/maintenance-plans/**", "/api/v1/predictions/settings",
+                                "/api/v1/inventory/settings")
+                        .hasRole("admin")
+                        .requestMatchers(HttpMethod.DELETE, "/api/v1/maintenance-plans/**")
+                        .hasRole("admin")
+                        // Asistente de IA: cualquier usuario autenticado del sistema
+                        .requestMatchers(HttpMethod.POST, "/api/v1/ai/**")
+                        .hasAnyRole("viewer", "mechanic", "manager", "admin")
+                        // El mecanico registra ordenes, kilometraje y atiende alertas
+                        .requestMatchers(HttpMethod.POST, "/api/v1/maintenance-records/**", "/api/v1/vehicles/*/mileage")
+                        .hasAnyRole("mechanic", "manager", "admin")
+                        .requestMatchers(HttpMethod.PUT, "/api/v1/maintenance-records/**")
+                        .hasAnyRole("mechanic", "manager", "admin")
+                        .requestMatchers(HttpMethod.PATCH, "/api/v1/alerts/*/status")
+                        .hasAnyRole("mechanic", "manager", "admin")
+                        // Avisos al cliente desde un vehiculo (correo / WhatsApp)
+                        .requestMatchers(HttpMethod.POST, "/api/v1/notifications/vehicles/**")
+                        .hasAnyRole("mechanic", "manager", "admin")
                         .requestMatchers(HttpMethod.GET, "/api/v1/**")
-                        .hasAnyRole("viewer", "manager", "admin")
+                        .hasAnyRole("viewer", "mechanic", "manager", "admin")
                         .requestMatchers(HttpMethod.POST, "/api/v1/**")
                         .hasAnyRole("manager", "admin")
                         .requestMatchers(HttpMethod.PUT, "/api/v1/**")
@@ -64,6 +89,7 @@ public class SecurityConfig {
         configuration.setAllowedOrigins(allowedOrigins);
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(List.of("Authorization", "Content-Type", "Accept", "Origin"));
+        configuration.setExposedHeaders(List.of("Content-Disposition"));
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", configuration);

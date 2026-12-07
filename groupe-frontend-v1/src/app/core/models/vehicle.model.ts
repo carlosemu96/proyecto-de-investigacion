@@ -10,6 +10,22 @@ export interface Vehicle {
   currentMileage: number;
   /** Lifecycle status, e.g. ACTIVE | MAINTENANCE | INACTIVE */
   status: string;
+  /** Tipo de combustible (opcional) */
+  fuelType?: string;
+  /** Propietario o unidad asignada (opcional) */
+  owner?: string;
+  /** Cliente propietario (colección customers) */
+  ownerId?: string | null;
+  /** Historial de lecturas del odómetro (HU-04) */
+  mileageReadings?: MileageReading[];
+}
+
+/** Lectura del odómetro registrada en una fecha */
+export interface MileageReading {
+  /** Fecha ISO YYYY-MM-DD */
+  date: string;
+  mileage: number;
+  registeredBy?: string | null;
 }
 
 /** Mock vehicles used for UI development before API integration */

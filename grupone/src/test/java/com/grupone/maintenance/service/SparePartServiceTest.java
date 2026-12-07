@@ -14,7 +14,9 @@ import static org.mockito.Mockito.when;
 class SparePartServiceTest {
 
     private final SparePartRepository sparePartRepository = mock(SparePartRepository.class);
-    private final SparePartService sparePartService = new SparePartService(sparePartRepository);
+    private final BrandService brandService = mock(BrandService.class);
+    private final SparePartService sparePartService = new SparePartService(sparePartRepository, brandService,
+            mock(StockMovementService.class));
 
     @Test
     void findAllNormalizesCategoriesBeforeFiltering() {
@@ -52,6 +54,46 @@ class SparePartServiceTest {
         List<String> result = sparePartService.findCategories();
 
         assertThat(result).containsExactly("BRAKES", "ENGINE", "FILTERS");
+    }
+
+    @Test
+    void standardizeConvertsCategoryAliasesAndUsesCanonicalBrand() {
+        when(brandService.resolve("MANN filter")).thenReturn("Mann-Filter");
+        SparePart part = new SparePart();
+        part.setSku(" flt-010 ");
+        part.setName("  Filtro   de aceite ");
+        part.setCategory("filtros");
+        part.setBrand("MANN filter");
+
+        sparePartService.standardize(part);
+
+        assertThat(part.getSku()).isEqualTo("FLT-010");
+        assertThat(part.getName()).isEqualTo("Filtro de aceite");
+        assertThat(part.getCategory()).isEqualTo("FILTERS");
+        assertThat(part.getBrand()).isEqualTo("Mann-Filter");
+    }
+
+    @Test
+    void standardizeRejectsCategoriesOutsideTheCatalog() {
+        SparePart part = new SparePart();
+        part.setSku("X-1");
+        part.setName("Pieza");
+        part.setCategory("Cosas raras");
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> sparePartService.standardize(part))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Categoría no válida");
+    }
+
+    @Test
+    void findAllFiltersByBrandIgnoringCaseAndAccents() {
+        SparePart bosch = part("FILTERS");
+        bosch.setBrand("Bosch");
+        SparePart wix = part("FILTERS");
+        wix.setBrand("Wix");
+        when(sparePartRepository.findAll()).thenReturn(List.of(bosch, wix));
+
+        assertThat(sparePartService.findAll(List.of(), " BOSCH ")).containsExactly(bosch);
     }
 
     private SparePart part(String category) {

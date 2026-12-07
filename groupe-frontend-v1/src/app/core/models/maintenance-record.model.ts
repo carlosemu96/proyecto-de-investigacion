@@ -2,8 +2,8 @@
 export interface MaintenanceRecord {
   id: string;
   vehicleId: string;
-  /** PREVENTIVE = scheduled, CORRECTIVE = unplanned repair */
-  type: 'PREVENTIVE' | 'CORRECTIVE';
+  /** PREVENTIVE = programado, PREDICTIVE = según predicción, CORRECTIVE = reparación no planificada */
+  type: MaintenanceType;
   /** Scheduled service date (ISO YYYY-MM-DD) */
   plannedDate: string;
   /** Actual completion date (ISO YYYY-MM-DD) */
@@ -18,7 +18,32 @@ export interface MaintenanceRecord {
   notes: string;
   /** ISO DateTime of record creation */
   createdAt: string;
+  /** Componentes intervenidos (coinciden con los planes de mantenimiento) */
+  components?: string[];
+  /** Mecánico responsable */
+  mechanic?: string;
+  /** Falla reportada (mantenimiento correctivo) */
+  failureDescription?: string;
+  /** Repuestos utilizados con su cantidad */
+  parts?: UsedPart[];
+  /** true cuando los repuestos ya fueron descontados del inventario */
+  inventoryApplied?: boolean;
 }
+
+export type MaintenanceType = 'PREVENTIVE' | 'PREDICTIVE' | 'CORRECTIVE';
+
+/** Repuesto consumido en una orden */
+export interface UsedPart {
+  sparePartId: string;
+  quantity: number;
+}
+
+/** Etiquetas en español de los tipos de mantenimiento */
+export const MAINTENANCE_TYPE_LABELS: Record<string, string> = {
+  PREVENTIVE: 'Preventivo',
+  PREDICTIVE: 'Predictivo',
+  CORRECTIVE: 'Correctivo'
+};
 
 /** Mock maintenance records for UI development */
 export const MOCK_MAINTENANCE_RECORDS: MaintenanceRecord[] = [

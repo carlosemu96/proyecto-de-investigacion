@@ -23,6 +23,9 @@ public class SparePart {
     @NotBlank
     private String category;
 
+    /** Marca del catalogo estandarizado (coleccion brands). */
+    private String brand;
+
     @NotNull
     @Min(0)
     private Integer stock;
@@ -34,6 +37,10 @@ public class SparePart {
     @NotNull
     @Min(0)
     private Double unitCost;
+
+    /** Tiempo de entrega del proveedor en dias (opcional; si falta se usa el general). */
+    @Min(0)
+    private Integer leadTimeDays;
 
     public String getId() {
         return id;
@@ -89,5 +96,21 @@ public class SparePart {
 
     public void setUnitCost(Double unitCost) {
         this.unitCost = unitCost;
+    }
+
+    public String getBrand() {
+        return brand;
+    }
+
+    public void setBrand(String brand) {
+        this.brand = brand;
+    }
+
+    public Integer getLeadTimeDays() {
+        return leadTimeDays;
+    }
+
+    public void setLeadTimeDays(Integer leadTimeDays) {
+        this.leadTimeDays = leadTimeDays;
     }
 }

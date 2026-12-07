@@ -16,7 +16,8 @@ import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 
 import { MaintenanceService } from '../../../core/services/maintenance.service';
-import { MaintenanceRecord } from '../../../core/models/maintenance-record.model';
+import { MaintenanceRecord, MAINTENANCE_TYPE_LABELS } from '../../../core/models/maintenance-record.model';
+import { apiErrorMessage } from '../../../shared/utils/api-error';
 import { Vehicle } from '../../../core/models/vehicle.model';
 import { VehicleService } from '../../../core/services/vehicle.service';
 import { LoadingSpinnerComponent } from '../../../shared/components/loading-spinner.component';
@@ -71,6 +72,7 @@ import { MaintenanceFormComponent } from './maintenance-form.component';
               <mat-select [(ngModel)]="filterType" (ngModelChange)="applyFilter()">
                 <mat-option value="">Todos los tipos</mat-option>
                 <mat-option value="PREVENTIVE">Preventivo</mat-option>
+                <mat-option value="PREDICTIVE">Predictivo</mat-option>
                 <mat-option value="CORRECTIVE">Correctivo</mat-option>
               </mat-select>
             </mat-form-field>
@@ -82,6 +84,7 @@ import { MaintenanceFormComponent } from './maintenance-form.component';
                 <mat-option value="IN_PROGRESS">En Progreso</mat-option>
                 <mat-option value="COMPLETED">Completado</mat-option>
                 <mat-option value="OVERDUE">Vencido</mat-option>
+                <mat-option value="CANCELLED">Cancelado</mat-option>
               </mat-select>
             </mat-form-field>
             <div class="flex items-center">
@@ -118,9 +121,10 @@ import { MaintenanceFormComponent } from './maintenance-form.component';
             <ng-container matColumnDef="type">
               <th mat-header-cell *matHeaderCellDef>Tipo</th>
               <td mat-cell *matCellDef="let r">
-                <mat-chip [color]="r.type === 'PREVENTIVE' ? 'primary' : 'warn'" selected>
-                  {{ r.type === 'PREVENTIVE' ? 'Preventivo' : 'Correctivo' }}
+                <mat-chip [color]="r.type === 'CORRECTIVE' ? 'warn' : r.type === 'PREDICTIVE' ? 'accent' : 'primary'" selected>
+                  {{ typeLabels[r.type] || r.type }}
                 </mat-chip>
+                <div class="text-xs text-gray-500 mt-1" *ngIf="r.components?.length">{{ r.components.join(', ') }}</div>
               </td>
             </ng-container>
 
@@ -180,6 +184,7 @@ export class MaintenanceListComponent implements OnInit, OnDestroy {
   activeRecord: MaintenanceRecord | null = null;
 
   columns = ['vehicleId', 'type', 'plannedDate', 'status', 'totalCost', 'actions'];
+  typeLabels = MAINTENANCE_TYPE_LABELS;
 
   private destroy$ = new Subject<void>();
 
@@ -257,9 +262,12 @@ export class MaintenanceListComponent implements OnInit, OnDestroy {
       if (record) {
         this.maintenanceService.create(record)
           .pipe(takeUntil(this.destroy$))
-          .subscribe(() => {
-            this.snackBar.open('Registro creado', 'Cerrar', { duration: 2000 });
-            this.loadRecords();
+          .subscribe({
+            next: () => {
+              this.snackBar.open('Registro creado', 'Cerrar', { duration: 2000 });
+              this.loadRecords();
+            },
+            error: err => this.snackBar.open(apiErrorMessage(err, 'No se pudo crear el registro'), 'Cerrar', { duration: 4000 })
           });
       }
     });
@@ -271,9 +279,12 @@ export class MaintenanceListComponent implements OnInit, OnDestroy {
       if (updated) {
         this.maintenanceService.update(record.id, updated)
           .pipe(takeUntil(this.destroy$))
-          .subscribe(() => {
-            this.snackBar.open('Registro actualizado', 'Cerrar', { duration: 2000 });
-            this.loadRecords();
+          .subscribe({
+            next: () => {
+              this.snackBar.open('Registro actualizado', 'Cerrar', { duration: 2000 });
+              this.loadRecords();
+            },
+            error: err => this.snackBar.open(apiErrorMessage(err, 'No se pudo actualizar el registro'), 'Cerrar', { duration: 4000 })
           });
       }
     });
@@ -283,7 +294,7 @@ export class MaintenanceListComponent implements OnInit, OnDestroy {
     const ref = this.dialog.open(ConfirmationDialogComponent, {
       data: {
         title: 'Eliminar Registro',
-        message: `¿Eliminar el registro de mantenimiento #${record.id}?`,
+        message: `¿Eliminar el registro de mantenimiento del ${record.plannedDate}?`,
         confirmLabel: 'Eliminar'
       }
     });
@@ -291,9 +302,12 @@ export class MaintenanceListComponent implements OnInit, OnDestroy {
       if (confirmed) {
         this.maintenanceService.delete(record.id)
           .pipe(takeUntil(this.destroy$))
-          .subscribe(() => {
-            this.snackBar.open('Registro eliminado', 'Cerrar', { duration: 2000 });
-            this.loadRecords();
+          .subscribe({
+            next: () => {
+              this.snackBar.open('Registro eliminado', 'Cerrar', { duration: 2000 });
+              this.loadRecords();
+            },
+            error: err => this.snackBar.open(apiErrorMessage(err, 'No se pudo eliminar el registro'), 'Cerrar', { duration: 4000 })
           });
       }
     });
@@ -304,7 +318,8 @@ export class MaintenanceListComponent implements OnInit, OnDestroy {
       PLANNED: 'Planificado',
       IN_PROGRESS: 'En Progreso',
       COMPLETED: 'Completado',
-      OVERDUE: 'Vencido'
+      OVERDUE: 'Vencido',
+      CANCELLED: 'Cancelado'
     };
     return map[status] ?? status;
   }
